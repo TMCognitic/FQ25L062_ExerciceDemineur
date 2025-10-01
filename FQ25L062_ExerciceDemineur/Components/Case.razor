@@ -1,0 +1,94 @@
+﻿@if (!Display)
+{
+    <div class="case" @onclick="OnClick">
+    </div>
+}
+else
+{
+    <div class="casedisplayed">
+        <p class="@Style">
+            @Content
+        </p>
+    </div>
+}
+@code {
+    [Parameter]
+    public int X { get; set; }
+
+    [Parameter]
+    public int Y { get; set; }
+
+    [Parameter]
+    public EventCallback<Case> OnCreated { get; set; }
+
+    [Parameter]
+    public EventCallback<Case> OnCaseClick { get; set; }
+
+    [Parameter]
+    public EventCallback<Case> OnBombClick { get; set; }
+
+    private string Style { get => $"p{(int)Value}"; }
+
+    private char Content
+    {
+        get
+        {
+            return Value switch
+            {
+                CaseValue.Empty => '0',
+                CaseValue.One => '1',
+                CaseValue.Two => '2',
+                CaseValue.Three => '3',
+                CaseValue.Four => '4',
+                CaseValue.Five => '5',
+                CaseValue.Six => '6',
+                CaseValue.Seven => '7',
+                CaseValue.Eight => '8',
+                _ => 'X',
+            };
+        }
+    }
+
+    public CaseValue Value { get; private set; }
+
+    public bool Display { get; private set; }
+
+    protected override void OnInitialized()
+    {
+        OnCreated.InvokeAsync(this);
+    }
+
+    public void ChangeDisplay()
+    {
+        if (Display)
+            return;
+
+        Display = true;
+
+        if(Value is CaseValue.Empty)
+            OnCaseClick.InvokeAsync(this);        
+    }
+
+    private void OnClick()
+    {
+        Display = true;
+        
+        OnCaseClick.InvokeAsync(this);
+
+        if (Value is CaseValue.Bomb)
+            OnBombClick.InvokeAsync(this);
+    }
+
+    public void SetHasBomb()
+    {
+        Value = CaseValue.Bomb;
+    }
+
+    public void Increment()
+    {
+        if (Value is CaseValue.Bomb)
+            return;
+
+        Value++;
+    }
+}

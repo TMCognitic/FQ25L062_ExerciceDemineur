@@ -1,0 +1,88 @@
+﻿@page "/"
+
+<PageTitle>Démineur</PageTitle>
+
+<table>
+    <tbody>
+        @for (int y = 0; y < 10; y++)
+        {
+            <tr>
+                @for (int x = 0; x < 10; x++)
+                {
+                    <td>
+                        <Case X="x" Y="y" OnCreated="OnCaseCreated" OnCaseClick="OnCaseClick" OnBombClick="OnBombClick" />
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (message is not null)
+{
+    <div>
+        <h1>@message</h1>
+    </div>
+}
+
+@code
+{
+    string? message = null;
+    bool firstClick = true;
+
+    List<Case> cases = new();
+
+    private void OnCaseCreated(Case c)
+    {
+        cases.Add(c);
+    }
+
+    private void OnBombClick(Case current)
+    {
+        message = "Vous êtes mort!!";
+        foreach(Case c in cases.Where(c => !c.Display))
+        {
+            c.ChangeDisplay();
+        }
+    }
+
+    private void OnCaseClick(Case current)
+    {
+        if(firstClick)
+        {
+            firstClick = false;
+
+            for (int i = 0; i < 10;  i++)
+            {
+                Case randomCase = cases[Random.Shared.Next(cases.Count)];
+
+                while(randomCase == current || randomCase.Value is CaseValue.Bomb)
+                {
+                    randomCase = cases[Random.Shared.Next(cases.Count)];
+                }
+
+                randomCase.SetHasBomb();
+
+                foreach (Case c in cases.Where(c => Math.Abs(c.X - randomCase.X) < 2 && Math.Abs(c.Y - randomCase.Y) < 2 && c != randomCase))
+                {
+                    c.Increment();
+                }
+            }
+        }
+
+        if (current.Value is CaseValue.Empty)
+        {
+            IEnumerable<Case> connectedCase = cases.Where(c => Math.Abs(c.X - current.X) < 2 && Math.Abs(c.Y - current.Y) < 2 && c != current);
+
+            foreach (Case c in connectedCase)
+            {
+                c.ChangeDisplay();
+            }
+        }
+
+        if (cases.Count(c => !c.Display) == 10)
+        {
+            message = "Vous avez gagné!";
+        }
+    }
+}
